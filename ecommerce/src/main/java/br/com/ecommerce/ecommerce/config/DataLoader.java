@@ -3,11 +3,14 @@ package br.com.ecommerce.ecommerce.config;
 import br.com.ecommerce.ecommerce.model.Categoria;
 import br.com.ecommerce.ecommerce.model.Cliente;
 import br.com.ecommerce.ecommerce.model.Produto;
+import br.com.ecommerce.ecommerce.model.Usuario;
 import br.com.ecommerce.ecommerce.repository.CategoriaRepository;
 import br.com.ecommerce.ecommerce.repository.ClienteRepository;
 import br.com.ecommerce.ecommerce.repository.ProdutoRepository;
+import br.com.ecommerce.ecommerce.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -24,8 +27,39 @@ public class DataLoader implements CommandLineRunner {
     @Autowired
     private ClienteRepository clienteRepository;
 
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     @Override
     public void run(String... args) throws Exception {
+        if (usuarioRepository.count() == 0) {
+            System.out.println("====== POPULANDO USUÁRIOS DE EXEMPLO ======");
+            
+            Usuario admin = new Usuario();
+            admin.setEmail("admin@techstore.com");
+            admin.setSenha(passwordEncoder.encode("admin123"));
+            admin.setRole("ROLE_ADMIN");
+            admin.setAtivo(true);
+
+            Usuario cliente = new Usuario();
+            cliente.setEmail("cliente@techstore.com");
+            cliente.setSenha(passwordEncoder.encode("cliente123"));
+            cliente.setRole("ROLE_CLIENTE");
+            cliente.setAtivo(true);
+
+            Usuario entregador = new Usuario();
+            entregador.setEmail("entregador@techstore.com");
+            entregador.setSenha(passwordEncoder.encode("entregador123"));
+            entregador.setRole("ROLE_ENTREGADOR");
+            entregador.setAtivo(true);
+
+            usuarioRepository.saveAll(Arrays.asList(admin, cliente, entregador));
+            System.out.println("====== USUÁRIOS DE EXEMPLO POPULADOS ======");
+        }
+
         if (categoriaRepository.count() == 0) {
             System.out.println("====== POPULANDO BANCO DE DADOS COM DADOS DE EXEMPLO ======");
 

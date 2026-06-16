@@ -1,0 +1,171 @@
+### =========================================================================
+### ARQUIVO DE TESTE DE API REST - AULA 5 (API RESTFUL COM SPRING BOOT)
+### =========================================================================
+### Requisito: Extensão "REST Client" instalada no VSCode (Slide 21/22).
+### Clique em "Send Request" acima de cada requisição para executá-la.
+
+@baseUrl = http://localhost:8080/api
+
+### =========================================================================
+### 1. TESTES DE CATEGORIAS (/api/categories)
+### =========================================================================
+
+### 1.1 Listar todas as categorias (Padrão)
+GET {{baseUrl}}/categories
+Accept: application/json
+
+###
+
+### 1.2 Listar categorias com Paginação e Ordenação (Slide 37/38)
+# Retorna apenas 2 categorias da página 0, ordenadas pelo nome de forma ascendente
+GET {{baseUrl}}/categories?page=0&size=2&sort=nome,asc
+Accept: application/json
+
+###
+
+### 1.3 Buscar categoria por ID (Existente - HTTP 200 OK)
+GET {{baseUrl}}/categories/1
+Accept: application/json
+
+###
+
+### 1.4 Buscar categoria por ID (Inexistente - HTTP 404 Not Found)
+GET {{baseUrl}}/categories/999
+Accept: application/json
+
+###
+
+### 1.5 Criar nova categoria (Válido - HTTP 201 Created com cabeçalho Location)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "nome": "Eletrônicos Premium"
+}
+
+###
+
+### 1.6 Criar nova categoria (Inválido - HTTP 400 Bad Request / Bean Validation)
+# Nome em branco e menor que 3 caracteres (Gera erro capturado pelo Handler)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "nome": "  "
+}
+
+###
+
+### 1.7 Atualizar categoria completamente (Válido - HTTP 200 OK)
+PUT {{baseUrl}}/categories/1
+Content-Type: application/json
+
+{
+  "nome": "Livros & Material de Escritório"
+}
+
+###
+
+### 1.8 Atualizar categoria completamente (Inválido - HTTP 400 Bad Request)
+PUT {{baseUrl}}/categories/1
+Content-Type: application/json
+
+{
+  "nome": ""
+}
+
+###
+
+### 1.9 Excluir categoria (Existente sem produtos - HTTP 204 No Content)
+# Nota: Crie uma categoria de teste e depois delete para evitar erro de FK.
+DELETE {{baseUrl}}/categories/4
+
+###
+
+### 1.10 Excluir categoria com dependências (Inválido - HTTP 400 Bad Request)
+# Tentar excluir categoria 1 (que possui produtos vinculados) gera erro de integridade referencial.
+DELETE {{baseUrl}}/categories/1
+
+
+### =========================================================================
+### 2. TESTES DE PRODUTOS (/api/products)
+### =========================================================================
+
+### 2.1 Listar todos os produtos (Padrão)
+GET {{baseUrl}}/products
+Accept: application/json
+
+###
+
+### 2.2 Listar produtos com Paginação e Ordenação (Slide 37/38)
+# Retorna 3 produtos da página 0, ordenados pelo nome de forma ascendente
+GET {{baseUrl}}/products?page=0&size=3&sort=nome,asc
+Accept: application/json
+
+###
+
+### 2.3 Buscar produto por ID (Existente)
+GET {{baseUrl}}/products/1
+Accept: application/json
+
+###
+
+### 2.4 Criar novo produto (Válido - HTTP 201 Created)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "nome": "Teclado Mecânico RGB",
+  "descricao": "Switch Outemu Brown, Iluminação RGB, ABNT2",
+  "preco": 249.90,
+  "estoque": 35,
+  "categoriaId": 1
+}
+
+###
+
+### 2.5 Criar novo produto (Inválido - HTTP 400 Bad Request / Preço Negativo e Nome em Branco)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "nome": "",
+  "descricao": "Descrição qualquer",
+  "preco": -50.00,
+  "estoque": -5,
+  "categoriaId": 1
+}
+
+###
+
+### 2.6 Criar novo produto com Categoria Inexistente (HTTP 400 Bad Request / Regra de Negócio)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "nome": "Fone Gamer 7.1",
+  "descricao": "Som surround 7.1 com cancelamento de ruído",
+  "preco": 189.90,
+  "estoque": 20,
+  "categoriaId": 999
+}
+
+###
+
+### 2.7 Atualizar produto completamente (Válido)
+PUT {{baseUrl}}/products/1
+Content-Type: application/json
+
+{
+  "nome": "Smartphone Galaxy S24 Ultra (Atualizado)",
+  "descricao": "256GB, 12GB RAM, Câmera de 200MP, IA Integrada",
+  "preco": 6499.00,
+  "estoque": 15,
+  "categoriaId": 1
+}
+
+###
+
+### 2.8 Excluir produto (Válido - HTTP 204 No Content)
+# Nota: delete um produto recém-criado para não quebrar testes de pedidos históricos.
+DELETE {{baseUrl}}/products/5

@@ -1,13 +1,16 @@
 package br.com.ecommerce.ecommerce.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class CategoriaDTO {
-    private Long id;
-    private String nome;
-}
+/**
+ * DTO para representação de Categoria na API RESTful.
+ * Implementado como Java Record para garantir imutabilidade e concisão (Aula 5, Slide 24).
+ */
+public record CategoriaDTO(
+    Long id,
+
+    @NotBlank(message = "O nome da categoria é obrigatório.")
+    @Size(min = 3, max = 100, message = "O nome da categoria deve ter entre 3 e 100 caracteres.")
+    String nome
+) {}
