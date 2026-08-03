@@ -5,6 +5,15 @@ import br.com.ecommerce.ecommerce.dto.LoginRequest;
 import br.com.ecommerce.ecommerce.model.Usuario;
 import br.com.ecommerce.ecommerce.repository.UsuarioRepository;
 import br.com.ecommerce.ecommerce.service.JwtService;
+import br.com.ecommerce.ecommerce.api.exception.ApiError;
+import br.com.ecommerce.ecommerce.api.exception.ApiValidationError;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,26 +24,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * Controlador RESTful para operações públicas de autenticação (Login e Registro).
- * Mapeado sob '/api/auth'.
- * 
- * Explicações para os alunos:
- * 1. @RestController: Define que os métodos desta classe retornam dados diretamente no corpo da resposta (geralmente JSON).
- * 2. @RequestMapping("/api/auth"): Prefixo comum para todas as rotas definidas neste controlador.
- * 3. /register: Endpoint público para novos usuários se cadastrarem. Por padrão, registramos com a role "ROLE_CLIENTE"
- *    e criptografamos a senha usando o PasswordEncoder injetado (que configuramos como BCrypt).
- * 4. /login: Endpoint público onde o usuário envia e-mail e senha. 
- *    - O `AuthenticationManager` do Spring Security é chamado para processar a autenticação. Ele usa o nosso
- *      `JpaUserDetailsService` para buscar o e-mail no banco e compara as senhas (comparando a senha limpa enviada
- *      com o hash BCrypt salvo).
- *    - Se as credenciais estiverem corretas, recuperamos o `UserDetails` (principal), geramos o token JWT usando
- *      o `JwtService` e retornamos o token encapsulado no DTO `AuthResponse` com HTTP 200 OK.
- *    - Se as credenciais estiverem incorretas, uma exceção `BadCredentialsException` é lançada automaticamente e tratada
- *      pelo nosso GlobalExceptionHandler.
- */
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Authentication", description = "Endpoints públicos para login de usuários e registro de novos clientes")
 public class AuthController {
 
     private final AuthenticationManager authManager;
@@ -56,6 +48,18 @@ public class AuthController {
      * Retorna o token JWT se as credenciais forem válidas.
      */
     @PostMapping("/login")
+    @Operation(summary = "Realizar login", description = "Autentica o usuário no sistema a partir de e-mail e senha. Retorna um Token JWT em caso de sucesso.")
+    @SecurityRequirement(name = "") // Endpoint público: remove o ícone de cadeado do Swagger
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Login realizado com sucesso. Retorna o Token JWT.",
+                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = AuthResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Dados de entrada mal formatados ou inválidos.",
+                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiValidationError.class))),
+        @ApiResponse(responseCode = "401", description = "Credenciais inválidas (e-mail ou senha incorretos).",
+                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
+        @ApiResponse(responseCode = "500", description = "Erro interno do servidor.",
+                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest req) {
         // 1. Cria um token de autenticação não verificado com e-mail e senha informados
         UsernamePasswordAuthenticationToken authInputToken = 
@@ -79,6 +83,15 @@ public class AuthController {
      * Salva o novo usuário com a senha criptografada e role padrão CLIENTE.
      */
     @PostMapping("/register")
+    @Operation(summary = "Registrar novo cliente", description = "Registra uma nova conta de usuário no sistema com perfil de cliente (ROLE_CLIENTE). A senha será armazenada de forma segura usando BCrypt.")
+    @SecurityRequirement(name = "") // Endpoint público: remove o ícone de cadeado do Swagger
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Cliente registrado com sucesso."),
+        @ApiResponse(responseCode = "400", description = "Dados enviados são inválidos ou e-mail já cadastrado.",
+                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiValidationError.class))),
+        @ApiResponse(responseCode = "500", description = "Erro interno do servidor.",
+                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<?> register(@Valid @RequestBody LoginRequest req) {
         // Valida se o e-mail já está em uso
         if (usuarioRepository.findByEmail(req.email()).isPresent()) {

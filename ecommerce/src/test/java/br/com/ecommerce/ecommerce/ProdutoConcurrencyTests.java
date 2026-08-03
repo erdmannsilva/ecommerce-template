@@ -111,9 +111,9 @@ public class ProdutoConcurrencyTests {
             produtoService.atualizarPrecos(categoriaId, new java.math.BigDecimal("1.10"))
         );
 
-        // Aguarda 400ms para garantir que o lote começou e a thread está parada simulando delay no produto "Livro B"
+        // Aguarda 4000ms para garantir que o lote começou e a thread está parada simulando delay no produto "Livro B"
         try {
-            Thread.sleep(400);
+            Thread.sleep(4000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

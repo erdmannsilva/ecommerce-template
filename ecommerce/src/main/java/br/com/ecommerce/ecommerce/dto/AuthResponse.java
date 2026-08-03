@@ -1,14 +1,11 @@
 package br.com.ecommerce.ecommerce.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * DTO (Data Transfer Object) para retornar o Token JWT gerado após a autenticação bem-sucedida.
- * 
- * Explicações para os alunos:
- * 1. O cliente (ex: React, Angular, Vue, Postman) fará uma requisição de login enviando as credenciais.
- * 2. Se a autenticação for bem-sucedida, o backend gerará um token JWT e o enviará empacotado neste DTO.
- * 3. O cliente deve armazenar este token (por exemplo, na memória ou em um cookie seguro) e enviá-lo
- *    no cabeçalho 'Authorization: Bearer <token>' nas próximas requisições HTTP para endpoints protegidos.
  */
 public record AuthResponse(
+    @Schema(description = "Token JWT gerado pelo sistema. Deve ser enviado no cabeçalho Authorization prefixado com 'Bearer '.", example = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkBlbWFpbC5jb20iLCJpYXQiOjE2NzEwMzQwMDAsImV4cCI6MTY3MTAzNzYwMH0.signature")
     String token
 ) {}

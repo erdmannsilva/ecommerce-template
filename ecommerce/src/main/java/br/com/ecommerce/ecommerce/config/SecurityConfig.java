@@ -43,11 +43,18 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final JpaUserDetailsService userDetailsService;
+    private final br.com.ecommerce.ecommerce.api.exception.CustomAuthenticationEntryPoint authEntryPoint;
+    private final br.com.ecommerce.ecommerce.api.exception.CustomAccessDeniedHandler accessDeniedHandler;
 
     // Injeção via construtor
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, JpaUserDetailsService userDetailsService) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, 
+                          JpaUserDetailsService userDetailsService,
+                          br.com.ecommerce.ecommerce.api.exception.CustomAuthenticationEntryPoint authEntryPoint,
+                          br.com.ecommerce.ecommerce.api.exception.CustomAccessDeniedHandler accessDeniedHandler) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
+        this.authEntryPoint = authEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
     }
 
     @Bean
@@ -61,6 +68,9 @@ public class SecurityConfig {
             
             // 3. Configura as regras de autorização de rotas
             .authorizeHttpRequests(auth -> auth
+                // Rotas públicas do Swagger UI e OpenAPI docs
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+
                 // Rotas públicas de API e console do H2
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
@@ -86,6 +96,12 @@ public class SecurityConfig {
             // 5. Configura o AuthenticationProvider personalizado que vincula o JpaUserDetailsService e o BCryptPasswordEncoder
             .authenticationProvider(authenticationProvider(passwordEncoder))
             
+            // Exception handling personalizado para erros 401 e 403
+            .exceptionHandling(eh -> eh
+                .authenticationEntryPoint(authEntryPoint)
+                .accessDeniedHandler(accessDeniedHandler)
+            )
+
             // 6. Insere o filtro JWT antes do filtro padrão de autenticação do Spring Security
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

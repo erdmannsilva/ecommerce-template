@@ -74,7 +74,7 @@ public class ProdutoService {
         if (simularDelayParaConcorrencia && "Livro B".equals(produto.getNome())) {
             try {
                 log.info("Simulando delay de concorrência para o produto '{}' (ID: {})...", produto.getNome(), produtoId);
-                Thread.sleep(1500);
+                Thread.sleep(8000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
