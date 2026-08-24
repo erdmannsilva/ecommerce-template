@@ -60,6 +60,18 @@
 			<version>2.8.5</version>
 		</dependency>
 
+		<!-- Spring Boot Actuator para observabilidade, métricas e Health Checks (Aula 10) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- Micrometer Prometheus Registry para exportação de métricas (Aula 10) -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+		</dependency>
+
 		<!-- Dependências do JJWT para geração e parsing de tokens JWT -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>

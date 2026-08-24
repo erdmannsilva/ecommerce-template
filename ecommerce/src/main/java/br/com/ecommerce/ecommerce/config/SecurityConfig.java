@@ -71,6 +71,9 @@ public class SecurityConfig {
                 // Rotas públicas do Swagger UI e OpenAPI docs
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
+                // Endpoints de Observabilidade e Health Check do Actuator (Aula 10)
+                .requestMatchers("/actuator/**").permitAll()
+
                 // Rotas públicas de API e console do H2
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()

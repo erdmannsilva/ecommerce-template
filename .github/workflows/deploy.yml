@@ -1,0 +1,117 @@
+name: CI/CD Pipeline - Ecommerce Spring Boot
+
+# Dispara a pipeline em eventos de push ou pull request na branch principal (main)
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# Variáveis globais do workflow
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # ============================================================================
+  # 1. Job de Testes Automatizados (Integração Contínua - CI)
+  # ============================================================================
+  test:
+    name: Run Unit & Integration Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Tests with Maven
+        working-directory: ./ecommerce
+        run: mvn clean test
+
+  # ============================================================================
+  # 2. Job de Build e Publicação da Imagem Docker (Container Registry)
+  # ============================================================================
+  build-and-push:
+    name: Build & Push Docker Image
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./ecommerce
+          file: ./ecommerce/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ============================================================================
+  # 3. Job de Deploy Automático em Servidor VPS/EC2 via SSH (Entrega Contínua - CD)
+  # ============================================================================
+  deploy:
+    name: Deploy to Production VPS / EC2
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Execute Remote SSH Commands on Production Server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            echo "🚀 Iniciando processo de deploy contínuo..."
+            
+            # Navega para o diretório do projeto no servidor
+            cd ~/ecommerce-app || cd ~/meuapp
+            
+            # Autenticação no GitHub Container Registry para baixar imagem atualizada
+            echo ${{ secrets.GITHUB_TOKEN }} | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+            
+            # Atualiza as imagens e recria os containers
+            docker compose pull
+            docker compose up -d --remove-orphans
+            
+            # Limpeza de imagens órfãs / antigas para poupar espaço em disco
+            docker system prune -f
+            
+            echo "✅ Deploy realizado com sucesso!"

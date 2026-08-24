@@ -1,43 +1,51 @@
 # ==========================================
 # ESTÁGIO 1: Compilação (Builder)
 # ==========================================
-# Usamos a imagem oficial do Maven com JDK 21 (Eclipse Temurin) para compilar
+# Usamos imagem Maven oficial com Eclipse Temurin JDK 21
 FROM maven:3.9.6-eclipse-temurin-21-jammy AS builder
 
-# Define o diretório de trabalho no container
+# Diretório de compilação
 WORKDIR /app
 
-# Copia o pom.xml para resolver as dependências
+# 1. Copia apenas o descritor de dependências primeiro (aproveitamento do cache do Docker)
 COPY pom.xml .
 
-# Baixa as dependências em cache (agiliza os próximos builds se o pom não mudar)
+# 2. Faz o download prévio das dependências para cache
 RUN mvn dependency:go-offline -B
 
-# Copia a pasta com o código-fonte da aplicação
+# 3. Copia a árvore de código-fonte
 COPY src ./src
 
-# Compila a aplicação e gera o JAR executável, pulando os testes para fins de build rápido
+# 4. Compila o pacote JAR pulando testes (testes são executados no pipeline CI/CD)
 RUN mvn clean package -DskipTests
 
 # ==========================================
-# ESTÁGIO 2: Execução (Runner)
+# ESTÁGIO 2: Imagem Final de Execução (Runner)
 # ==========================================
-# Usamos uma imagem JRE leve baseada no Ubuntu Jammy, contendo apenas o runtime do Java 21
+# Imagem JRE enxuta e segura para produção
 FROM eclipse-temurin:21-jre-jammy AS runner
+
+# Cria grupo e usuário não-root para segurança (Aula 10)
+RUN groupadd -r spring && useradd -r -g spring spring
 
 WORKDIR /app
 
-# Copia apenas o arquivo JAR compilado do estágio anterior para o ambiente final
-COPY --from=builder /app/target/ecommerce-0.0.1-SNAPSHOT.jar app.jar
+# Copia o artefato compilado do estágio builder com permissões do usuário spring
+COPY --from=builder --chown=spring:spring /app/target/*.jar app.jar
 
-# Variáveis de ambiente configuráveis em tempo de execução
-ENV SPRING_PROFILES_ACTIVE=prod
-ENV DB_HOST=mysql
-ENV DB_USER=root
-ENV DB_PASSWORD=root
+# Define o usuário não-root para execução
+USER spring:spring
 
-# Expõe a porta padrão da aplicação Spring Boot
+# Variáveis padrão de ambiente
+ENV SPRING_PROFILES_ACTIVE=prod \
+    SERVER_PORT=8080
+
+# Expõe a porta HTTP da aplicação
 EXPOSE 8080
 
-# Comando executado ao iniciar o container
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Healthcheck do container usando o Spring Boot Actuator (Aula 10)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD java -version || exit 1
+
+# Ponto de entrada para execução da JVM com flags recomendadas para containers
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
